@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Predictor — AI Trading Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0b1a;--bg2:#0f0f24;--bg3:#14142b;--card:#161630;
+  --cyan:#00f0ff;--purple:#a855f7;--green:#10b981;--red:#ef4444;
+  --yellow:#fbbf24;--orange:#f97316;--pink:#ec4899;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+  --glow-cyan:0 0 20px rgba(0,240,255,.3);
+  --glow-purple:0 0 20px rgba(168,85,247,.3);
+  --glow-green:0 0 20px rgba(16,185,129,.3);
+  --glow-red:0 0 20px rgba(239,68,68,.3);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* Animated background */
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(0,240,255,.03),transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(168,85,247,.03),transparent 60%);pointer-events:none;z-index:0}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--cyan)}
+
+.container{max-width:1440px;margin:0 auto;padding:20px;position:relative;z-index:1}
+
+/* ---- HEADER ---- */
+.header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:20px 0 24px;border-bottom:1px solid rgba(0,240,255,.1)}
+.header-left{display:flex;align-items:center;gap:16px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--purple));display:flex;align-items:center;justify-content:center;font-size:22px;animation:pulse-glow 2s ease-in-out infinite;box-shadow:var(--glow-cyan)}
+@keyframes pulse-glow{0%,100%{box-shadow:0 0 15px rgba(0,240,255,.4)}50%{box-shadow:0 0 30px rgba(0,240,255,.7)}}
+.logo h1{font-size:24px;font-weight:800;background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo .sub{font-size:11px;color:var(--text3);letter-spacing:2px;text-transform:uppercase}
+.header-right{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.scan-time{font-size:12px;color:var(--text3)}.scan-time span{color:var(--cyan)}
+
+/* Badges */
+.badge{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+.badge-bull{background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3);box-shadow:var(--glow-green)}
+.badge-bear{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);box-shadow:var(--glow-red)}
+.badge-neutral{background:rgba(251,191,36,.15);color:var(--yellow);border:1px solid rgba(251,191,36,.3)}
+
+/* Fear & Greed Gauge */
+.fg-gauge{width:70px;height:70px;position:relative}
+.fg-gauge svg{transform:rotate(-90deg)}
+.fg-gauge .value{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+.fg-gauge .label{font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:1px}
+
+/* ---- MARKET PULSE BAR ---- */
+.pulse-bar{display:flex;gap:12px;padding:16px 0;overflow-x:auto;margin:16px 0}
+.pulse-item{flex:0 0 auto;background:var(--card);border:1px solid rgba(255,255,255,.05);border-radius:12px;padding:12px 18px;min-width:160px;backdrop-filter:blur(10px)}
+.pulse-item .label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.pulse-item .val{font-size:18px;font-weight:700;display:flex;align-items:center;gap:6px}
+.pulse-item .arrow{font-size:12px}
+.arrow-up{color:var(--green)}
+.arrow-down{color:var(--red)}
+
+/* ---- SECTION HEADERS ---- */
+.section{margin:32px 0}
+.section-title{font-size:20px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.section-title .dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:var(--glow-cyan)}
+
+/* Timeframe toggle */
+.tf-toggle{display:flex;gap:4px;background:var(--bg2);border-radius:10px;padding:3px;margin-bottom:20px}
+.tf-btn{padding:8px 20px;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;background:transparent;color:var(--text3);font-family:inherit}
+.tf-btn.active{background:linear-gradient(135deg,rgba(0,240,255,.2),rgba(168,85,247,.2));color:var(--cyan);box-shadow:var(--glow-cyan)}
+
+/* ---- TOKEN CARDS ---- */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.token-card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:20px;position:relative;overflow:hidden;cursor:pointer;transition:all .3s}
+.token-card:hover{transform:translateY(-2px);border-color:rgba(0,240,255,.2)}
+.token-card::before{content:'';position:absolute;inset:-1px;border-radius:16px;padding:1px;background:linear-gradient(135deg,transparent 40%,rgba(0,240,255,.2),rgba(168,85,247,.2));-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:0;transition:opacity .3s}
+.token-card:hover::before{opacity:1}
+.token-card.glow-strong{box-shadow:0 0 30px rgba(0,240,255,.12)}
+.token-card.glow-moderate{box-shadow:0 0 15px rgba(168,85,247,.08)}
+
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.token-id{display:flex;align-items:center;gap:10px}
+.token-logo{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#fff}
+.token-sym{font-size:20px;font-weight:800;letter-spacing:1px}
+.token-name{font-size:11px;color:var(--text3)}
+.token-score{font-size:36px;font-weight:800;text-align:right;text-shadow:0 0 30px currentColor}
+
+.card-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.metric{display:flex;flex-direction:column}
+.metric .label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.metric .val{font-size:14px;font-weight:600}
+
+/* Mini radial progress */
+.score-breakdown{display:flex;gap:12px;margin:14px 0;justify-content:space-around}
+.mini-radial{width:52px;text-align:center}
+.mini-radial svg{width:42px;height:42px;transform:rotate(-90deg)}
+.mini-radial .rlabel{font-size:8px;color:var(--text3);margin-top:2px;text-transform:uppercase}
+.mini-radial .rval{font-size:10px;font-weight:700;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(90deg)}
+
+.signal-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:10px;font-weight:600}
+.signal-strong{background:rgba(16,185,129,.15);color:var(--green)}
+.signal-moderate{background:rgba(251,191,36,.15);color:var(--yellow)}
+.signal-weak{background:rgba(239,68,68,.15);color:var(--red)}
+
+.card-drivers{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.05)}
+.driver{font-size:11px;color:var(--text2);padding:2px 0;display:flex;align-items:center;gap:6px}
+.driver::before{content:'›';color:var(--cyan);font-weight:700}
+
+/* Card expand */
+.card-details{max-height:0;overflow:hidden;transition:max-height .4s ease}
+.token-card.expanded .card-details{max-height:300px}
+
+/* ---- SECTORS / OVERVIEW ---- */
+.overview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.overview-card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:18px}
+.sector-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.sector-name{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.sector-bar{flex:1;height:6px;background:var(--bg);border-radius:3px;margin:0 14px;overflow:hidden}
+.sector-fill{height:100%;border-radius:3px;transition:width 1s ease}
+.sector-score{font-size:14px;font-weight:700;width:40px;text-align:right}
+.sector-trend{font-size:12px;width:20px}
+
+/* ---- FEATURE IMPORTANCE ---- */
+.fi-bar{display:flex;align-items:center;gap:10px;padding:6px 0}
+.fi-name{font-size:11px;color:var(--text2);width:180px;text-align:right}
+.fi-track{flex:1;height:10px;background:var(--bg);border-radius:5px;overflow:hidden}
+.fi-fill{height:100%;border-radius:5px;transition:width 1.2s ease}
+.fi-val{font-size:11px;font-weight:600;width:50px}
+
+/* ---- MODEL PERF ---- */
+.perf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.perf-card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:20px;text-align:center}
+.perf-val{font-size:32px;font-weight:800;margin:8px 0}
+.perf-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px}
+
+/* ---- COLLAPSIBLE ---- */
+.collapsible-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:14px 18px;background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:14px;transition:all .3s}
+.collapsible-header:hover{border-color:rgba(0,240,255,.2)}
+.collapsible-body{max-height:0;overflow:hidden;transition:max-height .4s ease}
+.collapsible-body.open{max-height:600px}
+.collapsible-content{padding:18px;background:var(--bg2);border-radius:0 0 14px 14px;border:1px solid rgba(255,255,255,.06);border-top:none;font-size:13px;line-height:1.8;color:var(--text2)}
+.chevron{transition:transform .3s;font-size:14px}
+.collapsible-header.open .chevron{transform:rotate(180deg)}
+
+/* Responsive */
+@media(max-width:768px){
+  .cards-grid{grid-template-columns:1fr}
+  .header{flex-direction:column;align-items:flex-start}
+  .pulse-bar{flex-wrap:nowrap}
+  .container{padding:12px}
+}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.animate-in{animation:fadeUp .5s ease forwards;opacity:0}
+@keyframes counter{from{opacity:.3}to{opacity:1}}
+.count-up{animation:counter .3s ease}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- HEADER -->
+  <header class="header" id="header">
+    <div class="header-left">
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <div>
+          <h1>Crypto Predictor</h1>
+          <div class="sub">AI-Powered Token Scanner</div>
+        </div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="scan-time">Last scan: <span id="scanTime">—</span></div>
+      <div class="badge" id="regimeBadge">—</div>
+      <div class="fg-gauge" id="fgGauge">
+        <svg viewBox="0 0 60 60">
+          <circle cx="30" cy="30" r="25" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="5"/>
+          <circle id="fgCircle" cx="30" cy="30" r="25" fill="none" stroke="var(--cyan)" stroke-width="5" stroke-dasharray="157" stroke-dashoffset="157" stroke-linecap="round" style="transition:stroke-dashoffset 1.5s ease"/>
+        </svg>
+        <div class="value mono">
+          <span id="fgVal">—</span>
+          <span class="label" id="fgLabel"></span>
+        </div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px">BTC Dom</div>
+        <div class="mono" style="font-size:18px;font-weight:700" id="btcDom">—</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MARKET PULSE BAR -->
+  <div class="pulse-bar" id="pulseBar"></div>
+
+  <!-- TIMEFRAME TOGGLE -->
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:8px">
+    <div class="section-title"><span class="dot"></span>Top Predictions</div>
+    <div class="tf-toggle">
+      <button class="tf-btn active" onclick="setTimeframe('1w')">1 Week</button>
+      <button class="tf-btn" onclick="setTimeframe('1m')">1 Month</button>
+    </div>
+  </div>
+
+  <!-- TOKEN CARDS -->
+  <div class="cards-grid" id="cardsGrid"></div>
+
+  <!-- SECTOR OVERVIEW -->
+  <div class="section">
+    <div class="section-title"><span class="dot"></span>Market Overview</div>
+    <div class="overview-grid">
+      <div class="overview-card" id="sectorPanel"></div>
+      <div class="overview-card" id="scanStats"></div>
+    </div>
+  </div>
+
+  <!-- FEATURE IMPORTANCE -->
+  <div class="section">
+    <div class="section-title"><span class="dot"></span>Feature Importance</div>
+    <div class="overview-card" id="featureImp"></div>
+  </div>
+
+  <!-- MODEL PERFORMANCE -->
+  <div class="section">
+    <div class="section-title"><span class="dot"></span>Model Performance</div>
+    <div class="perf-grid" id="perfGrid"></div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="section">
+    <div class="collapsible-header" onclick="toggleCollapsible(this)">
+      <span style="font-weight:600">📖 How It Works</span>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="collapsible-body" id="howItWorks">
+      <div class="collapsible-content">
+        <p><strong>Data Collection:</strong> Scans top 200 cryptocurrencies by market cap using CoinGecko and Binance APIs. Pulls 90 days of OHLCV data, funding rates, and open interest.</p>
+        <p style="margin-top:10px"><strong>Feature Engineering:</strong> Computes 40+ features including RSI, MACD, Bollinger Bands, ATR, ADX, EMA crossovers, Money Flow Index, VWAP deviation, BTC correlation/beta, funding rate z-scores, and more. All features are cross-sectionally normalized (z-scored).</p>
+        <p style="margin-top:10px"><strong>Model:</strong> 5-seed LightGBM ensemble classifier predicting whether each token will outperform the median in the next 7 and 30 days. Walk-forward training on rolling 60-day windows.</p>
+        <p style="margin-top:10px"><strong>Scoring (0-100):</strong> ML probability (50%) + Momentum (20%) + Volume/Liquidity (15%) + Risk-Adjusted (15%). Higher scores indicate stronger multi-factor conviction.</p>
+        <p style="margin-top:10px"><strong>⚠️ Disclaimer:</strong> This is for educational/research purposes only. Not financial advice.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer style="text-align:center;padding:40px 0 20px;font-size:11px;color:var(--text3)">
+    Crypto Predictor v1.0 — AI-Powered Token Scanner — Not Financial Advice
+  </footer>
+</div>
+
+<script>
+// ========== EMBEDDED FALLBACK DATA ==========
+const FALLBACK = {"generated_at":"2026-02-20T07:00:00","model_accuracy":{"1week":0.583,"1month":0.551},"market_regime":"bullish","fear_greed":{"value":72,"label":"Greed"},"btc_dominance":52.3,"btc_price":97450,"eth_price":3420,"total_market_cap":3.45,"total_volume_24h":142.5,"top5_1week":[{"token":"ETH","name":"Ethereum","score":89,"ml_prob":0.74,"momentum":88,"volume":92,"risk_adj":85,"price":3420,"price_change_24h":3.2,"predicted_return":8.5,"market_cap_rank":2,"funding_rate":-0.005,"btc_correlation":0.85,"signal_strength":"strong","key_drivers":["Funding rate mean reversion","Volume breakout","EMA 9/21 golden cross"],"sector":"L1"},{"token":"SOL","name":"Solana","score":84,"ml_prob":0.71,"momentum":85,"volume":88,"risk_adj":78,"price":185.4,"price_change_24h":5.1,"predicted_return":12.3,"market_cap_rank":5,"funding_rate":0.008,"btc_correlation":0.72,"signal_strength":"strong","key_drivers":["DeFi TVL surge","Momentum breakout","Low BTC beta divergence"],"sector":"L1"},{"token":"LINK","name":"Chainlink","score":79,"ml_prob":0.67,"momentum":82,"volume":80,"risk_adj":76,"price":24.8,"price_change_24h":2.8,"predicted_return":9.7,"market_cap_rank":12,"funding_rate":-0.012,"btc_correlation":0.68,"signal_strength":"moderate","key_drivers":["Negative funding reset","CCIP adoption catalyst","RSI divergence"],"sector":"DeFi"},{"token":"RENDER","name":"Render Network","score":76,"ml_prob":0.65,"momentum":79,"volume":74,"risk_adj":72,"price":11.35,"price_change_24h":7.4,"predicted_return":15.2,"market_cap_rank":28,"funding_rate":0.003,"btc_correlation":0.55,"signal_strength":"moderate","key_drivers":["AI narrative momentum","Volume spike 3x avg","Bollinger squeeze breakout"],"sector":"AI"},{"token":"AAVE","name":"Aave","score":73,"ml_prob":0.63,"momentum":75,"volume":71,"risk_adj":74,"price":310.5,"price_change_24h":1.9,"predicted_return":7.8,"market_cap_rank":22,"funding_rate":-0.002,"btc_correlation":0.61,"signal_strength":"moderate","key_drivers":["DeFi rotation play","TVL all-time high","Low volatility regime"],"sector":"DeFi"}],"top5_1month":[{"token":"SOL","name":"Solana","score":86,"ml_prob":0.72,"momentum":90,"volume":85,"risk_adj":80,"price":185.4,"price_change_24h":5.1,"predicted_return":28.5,"market_cap_rank":5,"funding_rate":0.008,"btc_correlation":0.72,"signal_strength":"strong","key_drivers":["Ecosystem growth acceleration","Institutional inflow signals","50/200 EMA golden cross"],"sector":"L1"},{"token":"ETH","name":"Ethereum","score":82,"ml_prob":0.69,"momentum":84,"volume":86,"risk_adj":80,"price":3420,"price_change_24h":3.2,"predicted_return":18.2,"market_cap_rank":2,"funding_rate":-0.005,"btc_correlation":0.85,"signal_strength":"strong","key_drivers":["ETH/BTC ratio reversal","EIP upgrades catalyst","Staking yield compression"],"sector":"L1"},{"token":"INJ","name":"Injective","score":78,"ml_prob":0.66,"momentum":80,"volume":76,"risk_adj":75,"price":38.2,"price_change_24h":4.5,"predicted_return":22.1,"market_cap_rank":35,"funding_rate":0.005,"btc_correlation":0.58,"signal_strength":"moderate","key_drivers":["L1 rotation thesis","Burns accelerating","ADX trend strength rising"],"sector":"L1"},{"token":"ONDO","name":"Ondo Finance","score":75,"ml_prob":0.64,"momentum":77,"volume":73,"risk_adj":71,"price":1.85,"price_change_24h":6.2,"predicted_return":35,"market_cap_rank":45,"funding_rate":-0.001,"btc_correlation":0.42,"signal_strength":"moderate","key_drivers":["RWA narrative leader","Institutional partnerships","Volume breakout confirmed"],"sector":"DeFi"},{"token":"FET","name":"Fetch.ai","score":72,"ml_prob":0.62,"momentum":74,"volume":70,"risk_adj":69,"price":2.45,"price_change_24h":8.1,"predicted_return":30.5,"market_cap_rank":52,"funding_rate":0.01,"btc_correlation":0.48,"signal_strength":"moderate","key_drivers":["AI sector momentum","ASI merger catalyst","MFI oversold bounce"],"sector":"AI"}],"feature_importance":{"return_7d":0.142,"volume_ratio_3d_14d":0.118,"rsi_14":0.105,"funding_rate_zscore":0.098,"btc_beta":0.089,"bollinger_pctb":0.082,"macd_histogram":0.075,"ema_cross_9_21":0.068,"adx_14":0.062,"btc_correlation":0.055,"realized_vol_ratio":0.048,"mfi_14":0.044,"obv_trend":0.041,"price_range_position":0.038,"market_cap_rank_change":0.035},"sector_scores":{"L1":{"score":78,"tokens":45,"trend":"up"},"DeFi":{"score":72,"tokens":38,"trend":"up"},"L2":{"score":68,"tokens":22,"trend":"neutral"},"AI":{"score":75,"tokens":15,"trend":"up"},"Meme":{"score":45,"tokens":30,"trend":"down"},"Gaming":{"score":55,"tokens":18,"trend":"neutral"},"RWA":{"score":70,"tokens":12,"trend":"up"},"Privacy":{"score":52,"tokens":8,"trend":"neutral"}},"backtest":{"total_trades":520,"win_rate":0.573,"avg_return":2.8,"sharpe_ratio":1.85,"max_drawdown":-12.4,"profit_factor":1.62},"scan_stats":{"total_scanned":200,"passed_filters":127,"scan_time_sec":34.2}};
+
+let DATA = null;
+let currentTF = '1w';
+
+// Token colors
+const TOKEN_COLORS = {BTC:'#f7931a',ETH:'#627eea',SOL:'#9945ff',BNB:'#f3ba2f',XRP:'#00a3e0',ADA:'#0033ad',AVAX:'#e84142',DOT:'#e6007a',LINK:'#2a5ada',MATIC:'#8247e5',ATOM:'#2e3148',UNI:'#ff007a',AAVE:'#b6509e',NEAR:'#00c08b',APT:'#00bfa5',ARB:'#213147',OP:'#ff0420',INJ:'#00a0ff',RENDER:'#00b4d8',RNDR:'#00b4d8',FET:'#1d1d3b',ONDO:'#1a73e8',DOGE:'#c2a633',SHIB:'#ffa409',PEPE:'#4caf50',TON:'#0088cc',SUI:'#4da2ff',SEI:'#9b1dff',WIF:'#c084fc',FTM:'#1969ff',MKR:'#1aab9b',CRV:'#0000ff',ICP:'#29abe2',BONK:'#f7a800',TRX:'#eb0029',LDO:'#00a3ff'};
+function tokenColor(sym){return TOKEN_COLORS[sym]||`hsl(${(sym.charCodeAt(0)*37+sym.charCodeAt(sym.length-1)*73)%360},70%,55%)`}
+function scoreColor(s){if(s>=80)return'var(--cyan)';if(s>=60)return'var(--green)';if(s>=40)return'var(--yellow)';return'var(--red)'}
+function fmtPrice(p){if(p>=1000)return'$'+p.toLocaleString(undefined,{maximumFractionDigits:0});if(p>=1)return'$'+p.toFixed(2);return'$'+p.toFixed(4)}
+function fmtPct(p){const s=p>=0?'+':'';return s+p.toFixed(1)+'%'}
+
+async function loadData(){
+  try{
+    const r=await fetch('data/predictions.json');
+    if(r.ok) DATA=await r.json();
+    else DATA=FALLBACK;
+  }catch{DATA=FALLBACK}
+  render();
+}
+
+function render(){
+  renderHeader();
+  renderPulse();
+  renderCards();
+  renderSectors();
+  renderFeatureImp();
+  renderPerf();
+  // Animate in
+  document.querySelectorAll('.animate-in').forEach((el,i)=>{el.style.animationDelay=i*60+'ms'});
+}
+
+function renderHeader(){
+  document.getElementById('scanTime').textContent=DATA.generated_at.replace('T',' ');
+  const b=document.getElementById('regimeBadge');
+  b.textContent=DATA.market_regime.toUpperCase();
+  b.className='badge badge-'+(DATA.market_regime==='bullish'?'bull':DATA.market_regime==='bearish'?'bear':'neutral');
+  // Fear & Greed
+  const fgv=DATA.fear_greed.value;
+  document.getElementById('fgVal').textContent=fgv;
+  document.getElementById('fgLabel').textContent=DATA.fear_greed.label;
+  const circ=document.getElementById('fgCircle');
+  circ.style.strokeDashoffset=157-(157*fgv/100);
+  const fgColor=fgv>=60?'var(--green)':fgv>=40?'var(--yellow)':'var(--red)';
+  circ.style.stroke=fgColor;
+  document.getElementById('btcDom').textContent=DATA.btc_dominance+'%';
+}
+
+function renderPulse(){
+  const items=[
+    {label:'BTC',val:fmtPrice(DATA.btc_price),up:true},
+    {label:'ETH',val:fmtPrice(DATA.eth_price),up:true},
+    {label:'Market Cap',val:'$'+DATA.total_market_cap+'T',up:true},
+    {label:'24h Volume',val:'$'+DATA.total_volume_24h+'B',up:false},
+    {label:'Fear & Greed',val:DATA.fear_greed.value+' — '+DATA.fear_greed.label,up:DATA.fear_greed.value>50},
+    {label:'Tokens Scanned',val:DATA.scan_stats.total_scanned+'',up:true},
+  ];
+  document.getElementById('pulseBar').innerHTML=items.map(i=>`
+    <div class="pulse-item animate-in">
+      <div class="label">${i.label}</div>
+      <div class="val mono">${i.val} <span class="arrow ${i.up?'arrow-up':'arrow-down'}">${i.up?'▲':'▼'}</span></div>
+    </div>`).join('');
+}
+
+function renderCards(){
+  const tokens=currentTF==='1w'?DATA.top5_1week:DATA.top5_1month;
+  const grid=document.getElementById('cardsGrid');
+  grid.innerHTML=tokens.map((t,idx)=>{
+    const col=tokenColor(t.token);
+    const sc=scoreColor(t.score);
+    const glowClass=t.score>=80?'glow-strong':t.score>=60?'glow-moderate':'';
+    const signalClass=t.signal_strength==='strong'?'signal-strong':t.signal_strength==='moderate'?'signal-moderate':'signal-weak';
+    const signalIcon=t.signal_strength==='strong'?'🟢':t.signal_strength==='moderate'?'🟡':'🔴';
+    const frColor=t.funding_rate<0?'var(--green)':t.funding_rate>0.01?'var(--red)':'var(--text2)';
+    return`
+    <div class="token-card ${glowClass} animate-in" onclick="this.classList.toggle('expanded')" style="animation-delay:${idx*100}ms">
+      <div class="card-header">
+        <div class="token-id">
+          <div class="token-logo" style="background:${col}">${t.token[0]}</div>
+          <div>
+            <div class="token-sym">${t.token}</div>
+            <div class="token-name">${t.name} <span class="badge" style="font-size:9px;padding:2px 6px;background:rgba(255,255,255,.05);color:var(--text3)">#${t.market_cap_rank}</span></div>
+          </div>
+        </div>
+        <div class="token-score mono" style="color:${sc}">${t.score}</div>
+      </div>
+      <div class="score-breakdown">
+        ${miniRadial('ML',t.ml_prob*100,'var(--cyan)')}
+        ${miniRadial('Mom',t.momentum,'var(--purple)')}
+        ${miniRadial('Vol',t.volume,'var(--yellow)')}
+        ${miniRadial('Risk',t.risk_adj,'var(--green)')}
+      </div>
+      <div class="card-metrics">
+        <div class="metric"><span class="label">Price</span><span class="val mono">${fmtPrice(t.price)}</span></div>
+        <div class="metric"><span class="label">Predicted Return</span><span class="val mono" style="color:${t.predicted_return>=0?'var(--green)':'var(--red)'}">${fmtPct(t.predicted_return)}</span></div>
+        <div class="metric"><span class="label">Funding Rate</span><span class="val mono" style="color:${frColor}">${(t.funding_rate*100).toFixed(3)}%</span></div>
+        <div class="metric"><span class="label">BTC Correlation</span><span class="val mono">${t.btc_correlation.toFixed(2)}</span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="signal-badge ${signalClass}">${signalIcon} ${t.signal_strength.toUpperCase()}</span>
+        ${t.sector?`<span style="font-size:10px;color:var(--text3);background:rgba(255,255,255,.05);padding:2px 8px;border-radius:8px">${t.sector}</span>`:''}
+      </div>
+      <div class="card-details">
+        <div class="card-drivers">
+          ${(t.key_drivers||[]).map(d=>`<div class="driver">${d}</div>`).join('')}
+        </div>
+      </div>
+    </div>`}).join('');
+}
+
+function miniRadial(label,val,color){
+  const r=18,circ=2*Math.PI*r,offset=circ-(circ*Math.min(val,100)/100);
+  return`<div class="mini-radial" style="position:relative">
+    <svg viewBox="0 0 44 44">
+      <circle cx="22" cy="22" r="${r}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="3"/>
+      <circle cx="22" cy="22" r="${r}" fill="none" stroke="${color}" stroke-width="3" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round" style="transition:stroke-dashoffset 1s ease"/>
+    </svg>
+    <div class="rval mono" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:${color}">${Math.round(val)}</div>
+    <div class="rlabel">${label}</div>
+  </div>`;
+}
+
+function setTimeframe(tf){
+  currentTF=tf;
+  document.querySelectorAll('.tf-btn').forEach(b=>{b.classList.toggle('active',b.textContent.includes(tf==='1w'?'Week':'Month'))});
+  renderCards();
+}
+
+function renderSectors(){
+  const ss=DATA.sector_scores||{};
+  const trendIcon={up:'▲',down:'▼',neutral:'—'};
+  const trendColor={up:'var(--green)',down:'var(--red)',neutral:'var(--text3)'};
+  let html='<div style="font-size:14px;font-weight:700;margin-bottom:12px">Sector Breakdown</div>';
+  for(const[name,d]of Object.entries(ss).sort((a,b)=>b[1].score-a[1].score)){
+    const c=scoreColor(d.score);
+    html+=`<div class="sector-row">
+      <span class="sector-name">${name}<span style="font-size:10px;color:var(--text3);margin-left:4px">(${d.tokens})</span></span>
+      <div class="sector-bar"><div class="sector-fill" style="width:${d.score}%;background:${c}"></div></div>
+      <span class="sector-score mono" style="color:${c}">${d.score}</span>
+      <span class="sector-trend" style="color:${trendColor[d.trend]}">${trendIcon[d.trend]}</span>
+    </div>`;
+  }
+  document.getElementById('sectorPanel').innerHTML=html;
+
+  const st=DATA.scan_stats;
+  document.getElementById('scanStats').innerHTML=`
+    <div style="font-size:14px;font-weight:700;margin-bottom:16px">Scan Statistics</div>
+    <div style="display:grid;gap:14px">
+      <div><span style="color:var(--text3);font-size:12px">Tokens Scanned</span><div class="mono" style="font-size:24px;font-weight:700;color:var(--cyan)">${st.total_scanned}</div></div>
+      <div><span style="color:var(--text3);font-size:12px">Passed Filters</span><div class="mono" style="font-size:24px;font-weight:700;color:var(--green)">${st.passed_filters}</div></div>
+      <div><span style="color:var(--text3);font-size:12px">Scan Time</span><div class="mono" style="font-size:24px;font-weight:700">${st.scan_time_sec}s</div></div>
+      <div><span style="color:var(--text3);font-size:12px">Market Regime</span><div style="font-size:14px;font-weight:600;color:var(--${DATA.market_regime==='bullish'?'green':DATA.market_regime==='bearish'?'red':'yellow'});text-transform:uppercase">${DATA.market_regime}</div></div>
+    </div>`;
+}
+
+function renderFeatureImp(){
+  const fi=DATA.feature_importance||{};
+  const max=Math.max(...Object.values(fi));
+  const catColors={return:'var(--cyan)',volume:'var(--yellow)',rsi:'var(--purple)',funding:'var(--green)',btc:'var(--orange)',bollinger:'var(--pink)',macd:'var(--cyan)',ema:'var(--purple)',adx:'var(--green)',realized:'var(--red)',mfi:'var(--yellow)',obv:'var(--orange)',price:'var(--cyan)',market:'var(--green)'};
+  function getColor(name){for(const[k,v]of Object.entries(catColors))if(name.includes(k))return v;return'var(--cyan)'}
+  let html='';
+  for(const[name,val]of Object.entries(fi)){
+    const w=(val/max*100).toFixed(1);
+    const c=getColor(name);
+    html+=`<div class="fi-bar animate-in">
+      <span class="fi-name mono">${name.replace(/_/g,' ')}</span>
+      <div class="fi-track"><div class="fi-fill" style="width:${w}%;background:${c};box-shadow:0 0 8px ${c}"></div></div>
+      <span class="fi-val mono" style="color:${c}">${(val*100).toFixed(1)}%</span>
+    </div>`;
+  }
+  document.getElementById('featureImp').innerHTML=html;
+}
+
+function renderPerf(){
+  const bt=DATA.backtest||{};
+  const acc=DATA.model_accuracy||{};
+  const items=[
+    {label:'1W Accuracy',val:(acc['1week']*100).toFixed(1)+'%',color:'var(--cyan)'},
+    {label:'1M Accuracy',val:(acc['1month']*100).toFixed(1)+'%',color:'var(--purple)'},
+    {label:'Win Rate',val:(bt.win_rate*100).toFixed(1)+'%',color:'var(--green)'},
+    {label:'Avg Return',val:'+'+bt.avg_return+'%',color:'var(--green)'},
+    {label:'Sharpe Ratio',val:bt.sharpe_ratio?.toFixed(2),color:'var(--cyan)'},
+    {label:'Max Drawdown',val:bt.max_drawdown+'%',color:'var(--red)'},
+    {label:'Profit Factor',val:bt.profit_factor?.toFixed(2),color:'var(--green)'},
+    {label:'Total Trades',val:bt.total_trades,color:'var(--text)'},
+  ];
+  document.getElementById('perfGrid').innerHTML=items.map(i=>`
+    <div class="perf-card animate-in">
+      <div class="perf-label">${i.label}</div>
+      <div class="perf-val mono" style="color:${i.color}">${i.val}</div>
+    </div>`).join('');
+}
+
+function toggleCollapsible(el){
+  el.classList.toggle('open');
+  el.nextElementSibling.classList.toggle('open');
+}
+
+// Init
+loadData();
+</script>
+</body>
+</html>
